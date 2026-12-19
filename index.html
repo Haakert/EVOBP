@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ombouwplanner</title>
+<style>
+/* Huisstijl: Warm Oker #C89B3C en Midnight Ink #222B38, plus tinten daarvan */
+:root{color-scheme:light;--oker:#C89B3C;--ink:#222B38;--bg:#f4f4f5;--kaart:#fff;--tekst:var(--ink);--zacht:#5b626d;--lijn:#dcdee1;--acc:var(--oker);--link:#7a5e22;--let:#7a5e22;--klaar:#a7abb1}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#161c25;--kaart:var(--ink);--tekst:#eef0f2;--zacht:#a7adb7;--lijn:#3c4656;--link:#dcbd7a;--let:#dcbd7a;--klaar:#6b7482}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tekst);font:15px/1.45 system-ui,Segoe UI,sans-serif}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--ink);color:#eef0f2;border-bottom:3px solid var(--oker)}
+header button{background:transparent;color:#eef0f2;border-color:var(--oker)}header .zacht{color:#c3c7ce}
+header a.logo{font-weight:700;font-size:18px;color:var(--oker);text-decoration:none;margin-right:auto}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:24px}h2{margin:0;font-size:18px}
+a{color:var(--link)}:focus-visible{outline:2px solid var(--oker);outline-offset:2px}input,select{accent-color:var(--oker)}
+button,.knop{font:inherit;border:1px solid var(--lijn);background:var(--kaart);color:var(--tekst);border-radius:7px;padding:7px 13px;cursor:pointer;text-decoration:none;display:inline-block}
+button.primair,.knop.actief{background:var(--acc);border-color:var(--acc);color:var(--ink);font-weight:600}
+button.klein{padding:2px 8px;font-size:13px}button.gevaar{color:var(--let);border-style:dashed;border-color:var(--let)}
+input,select,textarea{font:inherit;color:var(--tekst);background:var(--kaart);border:1px solid var(--lijn);border-radius:7px;padding:6px 9px;max-width:100%}
+.rij{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.rij.tussen{justify-content:space-between;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.kaart{background:var(--kaart);border:1px solid var(--lijn);border-radius:10px;padding:14px}
+a.kaart{color:inherit;text-decoration:none}a.kaart:hover{border-color:var(--acc)}
+.zacht{color:var(--zacht);font-size:13px}.fout{color:var(--let);font-weight:700}.fout::before{content:"⚠ "}
+.balk{height:7px;background:var(--lijn);border-radius:4px;overflow:hidden;margin:7px 0 3px}.balk i{display:block;height:100%;background:var(--acc)}
+.tag{display:inline-block;border:1px solid var(--lijn);border-radius:20px;padding:0 9px;font-size:12px}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--kaart)}
+th,td{border:1px solid var(--lijn);padding:6px 9px;text-align:left;vertical-align:top}th{font-size:13px;color:var(--zacht)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.bord{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:10px;min-width:920px}
+.kolom{background:color-mix(in srgb,var(--lijn) 40%,transparent);border-radius:10px;padding:9px;min-height:120px}
+.kolom .kaart{margin-top:8px;padding:10px;cursor:grab}
+.gantt{min-width:800px;background:var(--kaart);border:1px solid var(--lijn);border-radius:10px}
+.gr{display:grid;grid-template-columns:240px 1fr;border-bottom:1px solid var(--lijn);min-height:34px}.gr:last-child{border:0}
+.gl{padding:6px 10px;border-right:1px solid var(--lijn);cursor:pointer;overflow:hidden}
+.gt{position:relative;overflow:hidden}
+.st{position:absolute;top:8px;height:18px;border-radius:4px;background:var(--oker);cursor:pointer;min-width:3px}
+.st.klaar{background:var(--klaar)}.st.laat{background:repeating-linear-gradient(135deg,var(--oker) 0 5px,var(--ink) 5px 9px);outline:2px solid var(--oker)}
+.ruit{position:absolute;top:10px;width:14px;height:14px;margin-left:-7px;transform:rotate(45deg);background:var(--tekst);cursor:pointer}
+.mnd{position:absolute;top:0;bottom:0;border-left:1px solid var(--lijn);padding:6px 4px;font-size:12px;color:var(--zacht);white-space:nowrap}
+.nu{position:absolute;top:0;bottom:0;border-left:2px dashed var(--let)}
+.wiki{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px}
+.wiki nav a{display:block;padding:6px 9px;border-radius:7px;color:var(--tekst);text-decoration:none}.wiki nav a.actief{background:var(--acc);color:var(--ink);font-weight:600}
+@media(max-width:700px){.wiki{grid-template-columns:1fr}}
+textarea.groot{width:100%;min-height:360px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+dialog{border:1px solid var(--lijn);border-radius:12px;background:var(--kaart);color:var(--tekst);width:min(560px,94vw);padding:18px}
+dialog::backdrop{background:#222b38b3}
+.velden{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.velden label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--zacht)}.velden .breed{grid-column:1/-1}
+.melding{background:var(--oker);color:var(--ink);font-weight:700;padding:9px 16px}
+ul.bestanden{list-style:none;padding:0}.bestanden li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--lijn)}.bestanden li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+dialog.beeld{width:min(900px,96vw)}dialog.beeld img{max-width:100%;max-height:70vh;display:block;margin:auto}
+@media(max-width:700px){
+  main{padding:12px}header a.logo{width:100%}header button{flex:1}
+  button,.knop,input,select,textarea{font-size:16px;min-height:42px}
+  .velden{grid-template-columns:1fr}
+  .bord{grid-template-columns:1fr;min-width:0}.kolom{min-height:0}
+  .gantt{min-width:640px}.gr{grid-template-columns:130px 1fr}
+}
+/* planning */
+.pbalk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+button.aan{background:var(--tekst);color:var(--kaart);border-color:var(--tekst)}
+.pgrid{background:var(--kaart);border:1px solid var(--lijn);border-radius:10px;overflow-x:auto}
+.pin{min-width:max-content}
+.prij{display:flex;border-bottom:1px solid var(--lijn)}.pin .prij:last-child{border-bottom:0}
+.pkop,.pkop .pl{background:var(--bg)}
+.pl{position:sticky;left:0;z-index:2;flex:0 0 302px;box-sizing:border-box;background:var(--kaart);border-right:1px solid var(--lijn);display:flex;align-items:center;gap:6px;padding-right:8px;min-height:56px}
+.ptoggle{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:56px;border:0;background:transparent;border-radius:0;padding:0 14px;font-weight:700;text-align:left}
+.ptoggle .zacht{font-weight:400}
+.pnum{flex:0 0 116px;box-sizing:border-box;padding:9px 8px;color:var(--zacht);border-right:1px solid var(--lijn)}
+.pcel{flex:0 0 116px;box-sizing:border-box;height:56px;padding:5px 2px;border-right:1px solid var(--lijn)}
+.pblok{position:relative;width:112px;height:46px;box-sizing:border-box;padding:3px 8px;border-radius:6px;font-size:12px;line-height:14px;cursor:grab;color:#222B38}
+.pblok:focus-visible{outline:3px solid var(--tekst);outline-offset:2px}
+.pblok b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.licht{background:#E9D7B1}.donker{background:#C89B3C}.klaar{background:#222B38;color:#fff;border:1px solid #C89B3C}
+.uitroep{position:absolute;top:-6px;right:-4px;width:18px;height:18px;box-sizing:border-box;border-radius:9px;border:2px solid #fff;background:#222B38;color:#fff;font:800 13px/14px system-ui,sans-serif;font-style:normal;text-align:center}
+.plijst{display:none}
+.pmkop{display:flex;gap:6px;align-items:center;margin-top:10px;background:var(--kaart);border:1px solid var(--lijn);border-radius:10px;padding-right:8px}
+.pitem{display:flex;align-items:center;gap:8px;margin:6px 0 0 16px;padding:6px 8px 6px 12px;border-radius:8px;min-height:48px;color:#222B38}
+.pitem.klaar{color:#fff}.pitem .pt{flex:1;min-width:0;cursor:pointer}
+@media(max-width:700px){.pgrid{display:none}.plijst{display:block}}
+.ptoggle .zacht{white-space:nowrap}.ptoggle>span:first-child{min-width:0}
+dialog h2{cursor:grab;touch-action:none;user-select:none}
+.logboek{border:1px solid var(--lijn);border-radius:8px;padding:6px 10px}.logboek summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.logboek ul{margin:6px 0 0;padding-left:0;list-style:none;max-height:200px;overflow:auto}.logboek li{padding:6px 0;border-top:1px solid var(--lijn)}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#/">Ombouwplanner</a>
+  <span class="zacht" id="backupinfo"></span>
+  <button data-act="export">Back-up opslaan</button>
+  <button data-act="import">Back-up terugzetten</button>
+  <input type="file" id="importbestand" accept=".json,application/json" hidden>
+</header>
+<div id="melding" class="melding" hidden></div>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+
+<script>
+/* Alle pop-upvensters (<dialog>) zijn versleepbaar, ook toekomstige: er hoeft niets per venster
+   ingesteld te worden. Pak het venster ergens vast waar geen knop, invoerveld of link zit.
+   Een venster begint bij elke keer openen weer in het midden. */
+(()=>{
+  const niet='input,textarea,select,button,a,label,img,video,summary,[contenteditable],[data-niet-slepen]';
+  let s=null;
+  const zet=(d,x,y)=>{d.style.translate=x+'px '+y+'px';d.dataset.dx=x;d.dataset.dy=y};
+  document.addEventListener('pointerdown',e=>{
+    const d=e.target.closest&&e.target.closest('dialog[open]');if(!d||e.button>0||e.target.closest(niet))return;
+    const r=d.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return; /* achtergrond */
+    s={d,x:e.clientX,y:e.clientY,ox:+d.dataset.dx||0,oy:+d.dataset.dy||0,id:e.pointerId,actief:false};
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!s||e.pointerId!==s.id)return;
+    const ax=e.clientX-s.x,ay=e.clientY-s.y;
+    if(!s.actief){if(Math.hypot(ax,ay)<4)return;s.actief=true;document.body.style.userSelect='none';try{s.d.setPointerCapture(e.pointerId)}catch(_){}}
+    e.preventDefault();
+    let nx=s.ox+ax,ny=s.oy+ay;
+    const r=s.d.getBoundingClientRect(),cx=+s.d.dataset.dx||0,cy=+s.d.dataset.dy||0;
+    const l=r.left+(nx-cx),b=r.top+(ny-cy);
+    if(l+r.width<80)nx+=80-(l+r.width);if(l>innerWidth-80)nx-=l-(innerWidth-80);   /* houd een stuk in beeld */
+    if(b<0)ny-=b;if(b>innerHeight-40)ny-=b-(innerHeight-40);
+    zet(s.d,nx,ny);
+  });
+  const stop=e=>{if(!s||e.pointerId!==s.id)return;document.body.style.userSelect='';try{s.d.releasePointerCapture(e.pointerId)}catch(_){}s=null};
+  document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
+  new MutationObserver(m=>m.forEach(x=>{
+    const d=x.target;if(d.tagName==='DIALOG'&&d.open&&x.oldValue===null){d.style.translate='';d.dataset.dx=0;d.dataset.dy=0}
+  })).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open'],attributeOldValue:true});
+})();
+/* Eigen vraag- en meldingsvensters. Het ingebouwde confirm() en alert() worden in sommige
+   omgevingen (zoals de Claude-app) geblokkeerd, waardoor knoppen dan stil niets doen. */
+function vraag(tekst,knoppen){
+  return new Promise(ok=>{
+    let d=document.getElementById('bev');
+    if(!d){d=document.createElement('dialog');d.id='bev';document.body.append(d)}
+    const p=document.createElement('p');p.style.marginTop='0';p.textContent=tekst;
+    const f=document.createElement('form');f.method='dialog';
+    const r=document.createElement('div');r.className='rij';r.innerHTML=knoppen;f.append(p,r);
+    d.replaceChildren(f);d.returnValue='';
+    d.onclose=()=>ok(d.returnValue==='ja');
+    d.showModal();
+  });
+}
+const bevestig=(tekst,label='Verwijderen')=>vraag(tekst,`<button class="primair" value="ja">${label}</button><button value="nee" autofocus>Annuleren</button>`);
+const bericht=tekst=>vraag(tekst,'<button class="primair" value="ja" autofocus>OK</button>');
+/* Opslaglaag. Alleen dit bestand wordt vervangen als de gegevens naar de NAS gaan. */
+const Opslag=(()=>{
+  let open;
+  const basis=()=>open||=new Promise((ok,nee)=>{const r=indexedDB.open('ombouwplanner',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('data');r.result.createObjectStore('bestanden')};
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>nee(r.error)});
+  const doe=async(winkel,soort,werk)=>{const d=await basis();return new Promise((ok,nee)=>{const t=d.transaction(winkel,soort),r=werk(t.objectStore(winkel));
+    t.oncomplete=()=>ok(r&&r.result);t.onabort=t.onerror=()=>nee(t.error)})};
+  return{
+    laad:()=>doe('data','readonly',w=>w.get('db')),
+    bewaar:db=>doe('data','readwrite',w=>w.put(db,'db')),
+    bestandZet:(id,blob)=>doe('bestanden','readwrite',w=>w.put(blob,id)),
+    bestandHaal:id=>doe('bestanden','readonly',w=>w.get(id)),
+    bestandWeg:id=>doe('bestanden','readwrite',w=>w.delete(id))
+  };
+})();
+/* ---------- bijlagen ---------- */
+const lijstVan=(p,bij)=>({taak:p.taken,kost:p.kosten,wiki:p.wiki}[bij]||[]);
+function naamVan(p,bij,ref){const x=lijstVan(p,bij).find(x=>x.id===ref);return x?x.titel||x.omschrijving:p.naam}
+const aantalBij=(p,bij,ref)=>p.bijlagen.filter(b=>b.bij===bij&&b.ref===ref).length;
+/* Bestanden van een verwijderd onderdeel blijven bewaard bij het project. */
+function opruimen(){db.projecten.forEach(p=>p.bijlagen.forEach(b=>{if(b.bij!=='project'&&!lijstVan(p,b.bij).some(x=>x.id===b.ref)){b.bij='project';b.ref=''}}))}
+const grootte=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' kB':getal(Math.round(n/1e5)/10)+' MB';
+const FOTO=['image/jpeg','image/png','image/webp','image/gif'];
+const LABEL={project:'Project',taak:'Taak',kost:'Kosten',wiki:'Wiki'};
+async function verklein(f){
+  if(f.type!=='image/jpeg'||f.size<1.5e6)return f;
+  try{
+    const img=await createImageBitmap(f,{imageOrientation:'from-image'}),s=Math.min(1,2400/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));
+    return b&&b.size<f.size?b:f;
+  }catch(e){return f}
+}
+async function voegToe(p,bij,ref,files){
+  try{
+    for(const f of files){
+      const blob=await verklein(f),id=uid();
+      await Opslag.bestandZet(id,blob);
+      p.bijlagen.push({id,naam:f.name,type:blob.type||f.type,grootte:blob.size,datum:vandaag(),bij,ref});
+    }
+  }catch(e){opslagFout(e)}
+  bewaar();
+}
+const knoppen=(bij,ref)=>`<div class="rij upload" data-bij="${bij}" data-ref="${esc(ref)}"><label class="knop">📷 Foto maken<input type="file" accept="image/*" capture="environment" hidden></label><label class="knop">+ Bestand kiezen<input type="file" multiple hidden></label></div>`;
+const rijen=(l,p)=>l.length?'<ul class="bestanden">'+l.map(b=>`<li><button class="klein" data-act="bopen" data-id="${esc(b.id)}">${FOTO.includes(b.type)?'Bekijk':'Download'}</button><span>${esc(b.naam)}<span class="zacht"> · ${grootte(b.grootte)} · ${nl(b.datum)}${p?' · '+LABEL[b.bij]+(b.bij==='project'?'':': '+esc(naamVan(p,b.bij,b.ref))):''}</span></span><button class="klein gevaar" data-act="bweg" data-id="${esc(b.id)}">Verwijder</button></li>`).join('')+'</ul>':'<p class="zacht">Nog geen bestanden.</p>';
+function bijlagenDialoog(p,bij,ref,titel){
+  const d=$('#dlg');d.dataset.bij=bij;d.dataset.ref=ref;d.dataset.titel=titel;
+  d.innerHTML=`<h2>📎 ${esc(titel)}</h2>${rijen(p.bijlagen.filter(b=>b.bij===bij&&b.ref===ref))}${knoppen(bij,ref)}<p><button data-act="sluit">Sluiten</button></p>`;
+  if(!d.open)d.showModal();
+}
+function bestanden(p){
+  return `<div class="rij tussen"><h2>Bestanden</h2>${knoppen('project','')}</div><div class="kaart">${rijen([...p.bijlagen].reverse(),p)}</div>`;
+}
+async function openBijlage(p,id){
+  const b=p.bijlagen.find(x=>x.id===id),blob=await Opslag.bestandHaal(id);
+  if(!blob)return bericht('Dit bestand is niet gevonden.');
+  if(!FOTO.includes(b.type))return download(b.naam,blob,b.type);
+  const v=document.createElement('dialog');v.className='beeld';
+  const url=URL.createObjectURL(blob);
+  v.innerHTML=`<img src="${url}" alt="${esc(b.naam)}"><p class="rij"><a class="knop" href="${url}" download="${esc(b.naam)}">Download</a><button>Sluiten</button></p>`;
+  v.querySelector('button').onclick=()=>v.close();v.onclose=()=>{URL.revokeObjectURL(url);v.remove()};
+  document.body.append(v);v.showModal();
+}
+async function verwijderBijlage(p,id){
+  if(!await bevestig('Dit bestand definitief verwijderen?'))return;
+  p.bijlagen=p.bijlagen.filter(b=>b.id!==id);bewaar();
+  await Opslag.bestandWeg(id).catch(opslagFout);
+  ververs(p);
+}
+function ververs(p){const d=$('#dlg');toon();if(d.open)bijlagenDialoog(p,d.dataset.bij,d.dataset.ref,d.dataset.titel)}
+document.addEventListener('change',async e=>{
+  const u=e.target.closest&&e.target.closest('.upload');if(!u||!e.target.files.length)return;
+  const p=route().p,files=[...e.target.files];e.target.value='';
+  await voegToe(p,u.dataset.bij,u.dataset.ref,files);ververs(p);
+});
+async function maakBackup(){
+  try{
+    const bestanden={};
+    for(const p of db.projecten)for(const b of p.bijlagen){
+      const blob=await Opslag.bestandHaal(b.id);if(!blob)throw new Error('Bestand niet gevonden: '+b.naam);
+      bestanden[b.id]=await new Promise((ok,nee)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>nee(r.error);r.readAsDataURL(blob)});
+    }
+    db.laatsteBackup=vandaag();bewaar();
+    download('ombouwplanner backup '+vandaag()+'.json',JSON.stringify({...db,bestanden}),'application/json');
+    if(!bewerkt)toon();
+  }catch(e){bericht('Back-up mislukt: '+e.message)}
+}
+/* ---------- planning: bouwvolgorde, tijd en aandacht ---------- */
+const STDCAT=['Demontage','Aandrijving','Accu en elektrisch','Carrosserie en interieur','Keuring en oplevering'];
+const planUI={};
+const ui=p=>planUI[p.id]||(planUI[p.id]={dicht:{},verberg:false,aandacht:false});
+/* Tijd tonen als uren en minuten, bijv. '1 u 24 min'. Opgeslagen blijft het in decimale uren. */
+const uurTxt=n=>{const m=Math.round((n||0)*60),h=Math.floor(m/60),mi=m%60;return h&&mi?`${h} u ${mi} min`:h?`${h} u`:`${mi} min`};
+/* Invoer: '1 u 24 min', '1:24', '24 min', '1u' of decimaal ('1,4' = uren). Optellen mag: '2 u + 24 min',
+   aftrekken ook: '2 u - 10 min'. Geeft decimale uren, of null als de invoer niet te lezen is. */
+function deelUren(s){
+  let m=s.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]+(+m[2])/60;
+  m=s.match(/^(?:(\d+(?:[.,]\d+)?)\s*u(?:ur|ren)?)?\s*(?:(\d+(?:[.,]\d+)?)\s*m(?:in(?:uten|uut)?)?)?$/);
+  if(m&&(m[1]||m[2]))return (m[1]?+m[1].replace(',','.'):0)+(m[2]?+m[2].replace(',','.')/60:0);
+  m=s.match(/^\d+(?:[.,]\d+)?$/);return m?+s.replace(',','.'):null;
+}
+function parseUren(s){
+  s=String(s??'').trim().toLowerCase();if(!s)return 0;
+  const delen=[...s.matchAll(/([+-]?)\s*([^+-]+)/g)];
+  if(!delen.length||delen.map(d=>d[0]).join('')!==s.replace(/\s+$/,'')&&delen.map(d=>d[0]).join('').replace(/\s/g,'')!==s.replace(/\s/g,''))return null;
+  let som=0;
+  for(const [,teken,tekst] of delen){const v=deelUren(tekst.trim());if(v===null)return null;som+=teken==='-'?-v:v}
+  return Math.max(0,som);
+}
+const tijdVan=t=>(t.tijd||0)+(t.timerStart?(Date.now()-t.timerStart)/36e5:0);
+const catTaken=(p,c)=>p.taken.filter(t=>t.cat===c).sort((a,b)=>a.stap-b.stap);
+const volgendeStap=(p,c,buiten)=>p.taken.reduce((m,t)=>t.cat===c&&t!==buiten?Math.max(m,t.stap+1):m,0);
+const zichtbaar=(u,t)=>!(u.verberg&&t.status==='Klaar')&&(!u.aandacht||t.aandacht);
+/* Logboek van wijzigingen op de bestede tijd (per taak, in t.log). */
+function logTijd(t,van,naar,bron){
+  if(Math.round(van*60)===Math.round(naar*60))return;
+  (t.log||(t.log=[])).push({at:Date.now(),van,naar,bron});if(t.log.length>500)t.log.shift();
+}
+function logHtml(t){
+  const rij=(t.log||[]).slice().reverse().map(l=>{
+    const d=Math.round((l.naar-l.van)*60)/60,wanneer=new Date(l.at).toLocaleString('nl-NL',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<li><span class="zacht">${esc(wanneer)} · ${l.bron==='timer'?'Timer':'Handmatig'}</span><br>${esc(uurTxt(l.van))} → <b>${esc(uurTxt(l.naar))}</b> (${d<0?'−':'+'}${esc(uurTxt(Math.abs(d)))})</li>`}).join('');
+  return `<details class="logboek"><summary>Logboek bestede tijd (${(t.log||[]).length})</summary>${rij?`<ul>${rij}</ul>`:'<p class="zacht">Nog geen wijzigingen.</p>'}</details>`;
+}
+function stopTimer(t){
+  if(!t.timerStart)return;
+  const nieuw=Math.round(tijdVan(t)*60)/60;logTijd(t,t.tijd||0,nieuw,'timer');t.tijd=nieuw;delete t.timerStart;
+}
+
+/* Oudere gegevens omzetten naar het nieuwe model (veilig om vaker uit te voeren). */
+function migreer(p){
+  if(!Array.isArray(p.categorieen)||!p.categorieen.length)p.categorieen=[...STDCAT];
+  const volg=p.taken.slice().sort((a,b)=>String(a.start||'').localeCompare(String(b.start||'')));
+  volg.forEach(t=>{if(!t.cat)t.cat='Overig';if(!p.categorieen.includes(t.cat))p.categorieen.push(t.cat)});
+  p.categorieen.forEach(c=>{
+    const bezet=new Set(p.taken.filter(t=>t.cat===c&&Number.isInteger(t.stap)).map(t=>t.stap));let n=0;
+    volg.filter(t=>t.cat===c&&!Number.isInteger(t.stap)).forEach(t=>{while(bezet.has(n))n++;t.stap=n;bezet.add(n)});
+  });
+  p.taken.forEach(t=>{t.aandacht=!!t.aandacht;t.tijd=Number(t.tijd)||0;if(!Array.isArray(t.log))t.log=[]});
+}
+
+/* ---------- bewerken ---------- */
+function taakForm(p,t,std={}){
+  const loopt=t&&t.timerStart;
+  const sinds=loopt?new Date(t.timerStart).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const begin=t?{...t,tijd:t.tijd?uurTxt(t.tijd):'',aandacht:t.aandacht?'1':'',timer:loopt?'loop':''}:{status:'Te doen',tijd:'',aandacht:'',timer:'',...std,cat:std.cat||p.categorieen[0]};
+  formulier(t?'Taak bewerken':'Nieuwe taak',[
+    {k:'titel',l:'Omschrijving',verplicht:true,breed:true},{k:'cat',l:'Categorie',opties:p.categorieen},{k:'status',l:'Status',opties:STATUS},
+    {k:'tijd',l:'Bestede tijd (bijv. 1 u 24 min)'},
+    {k:'timer',l:'Timer',opties:loopt?[['loop','⏱ Loopt sinds '+sinds+' — laten lopen'],['stop','■ Stoppen en tijd bijtellen']]:[['','—'],['start','▶ Starten']]},
+    ...(t?[{html:logHtml(t)}]:[]),{k:'aandacht',l:'Aandacht vereist',opties:[['','Nee'],['1','Ja — toon ! in de planning']]},{k:'prio',l:'Prioriteit',opties:PRIO,std:'Normaal'},
+    {k:'notitie',l:'Notitie',type:'tekstvak',breed:true}
+  ],begin,w=>{
+    const uren=parseUren(w.tijd);if(uren===null){bericht('De bestede tijd is niet te lezen. Typ bijvoorbeeld 1 u 24 min, 1:24 of 2 u + 24 min.');return false}
+    w.tijd=Math.round(uren*60)/60;w.aandacht=!!w.aandacht;
+    const timer=w.timer;delete w.timer;
+    const x=t||{id:uid(),stap:0,log:[]},oud=t&&t.cat,voor=t?t.tijd||0:0;
+    Object.assign(x,w);logTijd(x,voor,w.tijd,'handmatig');
+    if(timer==='stop')stopTimer(x);
+    if(timer==='start'&&!x.timerStart){x.timerStart=Date.now();if(x.status==='Te doen')x.status='Bezig'}
+    if(x.status==='Klaar')stopTimer(x);
+    if(!t){x.stap=volgendeStap(p,x.cat);p.taken.push(x)}else if(oud!==x.cat)x.stap=volgendeStap(p,x.cat,x);
+  },t&&(()=>{p.taken=p.taken.filter(x=>x!==t)}),t&&(()=>bijlagenDialoog(p,'taak',t.id,t.titel)));
+}
+function catForm(p,c){
+  const n=c?catTaken(p,c).length:0,pos=c?p.categorieen.indexOf(c):p.categorieen.length;
+  formulier(c?'Categorie bewerken':'Nieuwe categorie',[
+    {k:'naam',l:'Naam',verplicht:true,breed:true},
+    {k:'plek',l:'Volgorde in de planning',opties:Array.from({length:p.categorieen.length+(c?0:1)},(_,i)=>[i,String(i+1)])}
+  ],{naam:c||'',plek:pos},w=>{
+    const naam=w.naam.trim();if(!naam)return false;
+    if(naam!==c&&p.categorieen.includes(naam)){bericht('Deze categorie bestaat al.');return false}
+    if(c){p.taken.forEach(t=>{if(t.cat===c)t.cat=naam});p.categorieen.splice(pos,1)}
+    p.categorieen.splice(Number(w.plek),0,naam);
+  },c&&!n&&p.categorieen.length>1?(()=>{p.categorieen=p.categorieen.filter(x=>x!==c)}):null);
+}
+function verplaats(p,id,stap){
+  const t=p.taken.find(x=>x.id===id);if(!t||stap<0)return;
+  t.stap=stap;let bezet=stap;
+  p.taken.filter(x=>x.cat===t.cat&&x!==t&&x.stap>=stap).sort((a,b)=>a.stap-b.stap).forEach(x=>{if(x.stap<=bezet)x.stap=bezet+1;bezet=x.stap});
+  bewaar();toon();
+}
+function schuif(p,id,richting){
+  const t=p.taken.find(x=>x.id===id),l=t&&catTaken(p,t.cat),i=l?l.indexOf(t):-1,w=l&&l[i+richting];
+  if(!w)return;[t.stap,w.stap]=[w.stap,t.stap];bewaar();toon();
+}
+
+/* ---------- weergave ---------- */
+function planning(p){
+  const u=ui(p),max=Math.max(8,...p.taken.map(t=>t.stap+2));
+  const kleur=(t,i)=>t.status==='Klaar'?'klaar':i%2?'donker':'licht';
+  const label=t=>t.titel+', '+uurTxt(tijdVan(t))+(t.aandacht?', aandacht vereist':'')+(t.status==='Klaar'?', afgerond':'');
+  const tekens=t=>(t.status==='Klaar'?'✓ ':'')+(t.timerStart?'⏱ ':'')+uurTxt(tijdVan(t));
+  const knoppen=c=>`<button class="klein" data-act="ptaak" data-cat="${esc(c)}" aria-label="Taak toevoegen aan ${esc(c)}">+</button><button class="klein" data-act="pcat" data-cat="${esc(c)}" aria-label="Categorie ${esc(c)} bewerken">✎</button>`;
+  const info=(c,lijst)=>uurTxt(lijst.reduce((n,t)=>n+tijdVan(t),0))+(u.dicht[c]&&lijst.some(t=>t.aandacht&&t.status!=='Klaar')?' · !':'');
+  const toggle=(c,lijst)=>`<button class="ptoggle" data-act="pkop" data-cat="${esc(c)}" aria-expanded="${!u.dicht[c]}"><span>${u.dicht[c]?'▸':'▾'} ${esc(c)}</span><span class="zacht">${info(c,lijst)}</span></button>`;
+  let grid=`<div class="prij"><div class="pl zacht" style="min-height:36px;padding-left:14px">Categorie</div>${Array.from({length:max},(_,i)=>`<div class="pnum">${i+1}</div>`).join('')}</div>`;
+  let lijst='';
+  p.categorieen.forEach(c=>{
+    const l=catTaken(p,c),open=!u.dicht[c];
+    grid+=`<div class="prij pkop"><div class="pl">${toggle(c,l)}${knoppen(c)}</div></div>`;
+    lijst+=`<div class="pmkop">${toggle(c,l)}${knoppen(c)}</div>`;
+    if(!open)return;
+    grid+=`<div class="prij"><div class="pl"></div>${Array.from({length:max},(_,s)=>{
+      const f=l.map((t,i)=>[t,i]).find(([t])=>t.stap===s&&zichtbaar(u,t));
+      return `<div class="pcel" data-cat="${esc(c)}" data-stap="${s}">${f?`<div class="pblok ${kleur(f[0],f[1])}" role="button" tabindex="0" draggable="true" data-id="${esc(f[0].id)}" aria-label="${esc(label(f[0]))}" title="${esc(f[0].titel)} · dubbelklik om te openen"><b>${esc(f[0].titel)}</b><span>${tekens(f[0])}</span>${f[0].aandacht?'<i class="uitroep" aria-hidden="true">!</i>':''}</div>`:''}</div>`}).join('')}</div>`;
+    lijst+=l.map((t,i)=>[t,i]).filter(([t])=>zichtbaar(u,t)).map(([t,i])=>`<div class="pitem ${kleur(t,i)}"><span class="pt" data-act="taak" data-id="${esc(t.id)}"><b>${t.aandacht?'! ':''}${esc(t.titel)}</b><br>${tekens(t)}</span><button class="klein" data-act="op" data-id="${esc(t.id)}" aria-label="${esc(t.titel)} eerder in de volgorde">▲</button><button class="klein" data-act="neer" data-id="${esc(t.id)}" aria-label="${esc(t.titel)} later in de volgorde">▼</button></div>`).join('');
+  });
+  const rij=p.categorieen.map(c=>{const l=catTaken(p,c),k=l.filter(t=>t.status==='Klaar'),m=k.filter(t=>t.tijd>0);
+    return `<tr><td>${esc(c)}</td><td class="n">${l.length}</td><td class="n">${k.length}</td><td class="n">${uurTxt(l.reduce((n,t)=>n+tijdVan(t),0))}</td><td class="n">${m.length?uurTxt(m.reduce((n,t)=>n+t.tijd,0)/m.length):'—'}</td></tr>`}).join('');
+  const tot=p.taken.reduce((n,t)=>n+tijdVan(t),0);
+  return `<div class="rij tussen"><h2>Planning · bouwvolgorde</h2><div class="rij"><button data-act="pcatnieuw">+ Categorie</button><button class="primair" data-act="nieuwetaak">+ Taak</button></div></div>
+  <div class="pbalk"><span class="zacht">Filter</span><button class="${u.verberg?'aan':''}" aria-pressed="${u.verberg}" data-act="pverberg">Afgerond verbergen</button><button class="${u.aandacht?'aan':''}" aria-pressed="${u.aandacht}" data-act="paand">! Aandacht vereist</button></div>
+  <div class="pgrid"><div class="pin">${grid}</div></div><div class="plijst">${lijst}</div>
+  <p class="zacht">Sleep een blok naar een andere plek (alleen binnen de categorie) of gebruik Alt + pijltjes · dubbelklik opent de taak · ! = aandacht vereist · ✓ = afgerond · ⏱ = timer loopt · bestede tijd in uren en minuten</p>
+  <div class="rij tussen"><h2>Tijd per categorie</h2><button data-act="csvtijd">Exporteer tijden (CSV)</button></div>
+  <div class="scroll"><table><tr><th>Categorie</th><th class="n">Taken</th><th class="n">Afgerond</th><th class="n">Bestede tijd</th><th class="n">Gem. per afgeronde taak</th></tr>${rij}<tr><th>Totaal</th><th class="n">${p.taken.length}</th><th class="n">${p.taken.filter(t=>t.status==='Klaar').length}</th><th class="n">${uurTxt(tot)}</th><th></th></tr></table></div>`;
+}
+function csvTijden(p){
+  const cel=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const rijen=[['Categorie','Volgorde','Taak','Status','Tijd','Uren (decimaal)','Aandacht vereist','Prioriteit']];
+  p.categorieen.forEach(c=>catTaken(p,c).forEach((t,i)=>rijen.push([c,i+1,t.titel,t.status,uurTxt(tijdVan(t)),String(Math.round(tijdVan(t)*100)/100).replace('.',','),t.aandacht?'ja':'nee',t.prio||''])));
+  download('tijden '+p.naam.replace(/[^\p{L}\p{N} _-]/gu,'')+'.csv','\ufeff'+rijen.map(r=>r.map(cel).join(';')).join('\r\n'),'text/csv');
+}
+function planActie(a,el,p){
+  if(!p)return false;
+  const u=ui(p),c=el.dataset.cat;
+  if(a==='pkop'){u.dicht[c]=!u.dicht[c];toon()}
+  else if(a==='pverberg'){u.verberg=!u.verberg;toon()}
+  else if(a==='paand'){u.aandacht=!u.aandacht;toon()}
+  else if(a==='ptaak')taakForm(p,null,{cat:c});
+  else if(a==='pcatnieuw')catForm(p);
+  else if(a==='pcat')catForm(p,c);
+  else if(a==='op'||a==='neer')schuif(p,el.dataset.id,a==='op'?-1:1);
+  else if(a==='csvtijd')csvTijden(p);
+  else return false;
+  return true;
+}
+
+/* ---------- slepen en toetsenbord ---------- */
+let pSleep=null;
+const pDoel=e=>{const p=route().p,t=p&&pSleep&&p.taken.find(x=>x.id===pSleep),c=e.target.closest&&e.target.closest('.pcel');return t&&c&&c.dataset.cat===t.cat?{p,t,c}:null};
+document.addEventListener('dragstart',e=>{const b=e.target.closest&&e.target.closest('.pblok');pSleep=b?b.dataset.id:null;if(b){e.dataTransfer.setData('text/plain',pSleep);e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{if(pDoel(e))e.preventDefault()});
+document.addEventListener('drop',e=>{
+  const d=pDoel(e);if(!d)return;e.preventDefault();
+  const b=e.target.closest('.pblok');let stap=Number(d.c.dataset.stap);
+  if(b&&b.dataset.id===pSleep){pSleep=null;return}
+  if(b){const r=b.getBoundingClientRect();if(e.clientX>r.left+r.width/2)stap+=1}
+  pSleep=null;verplaats(d.p,d.t.id,stap);
+});
+document.addEventListener('dblclick',e=>{
+  const b=e.target.closest&&e.target.closest('.pblok'),p=route().p,t=b&&p&&p.taken.find(x=>x.id===b.dataset.id);
+  if(t)taakForm(p,t);
+});
+document.addEventListener('keydown',e=>{
+  const b=e.target.closest&&e.target.closest('.pblok'),p=route().p,t=b&&p&&p.taken.find(x=>x.id===b.dataset.id);
+  if(!t)return;
+  if(e.key==='Enter'){e.preventDefault();taakForm(p,t)}
+  else if(e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+    e.preventDefault();verplaats(p,t.id,Math.max(0,t.stap+(e.key==='ArrowRight'?1:-1)));
+    const n=document.querySelector(`.pblok[data-id="${CSS.escape(t.id)}"]`);if(n)n.focus();
+  }
+});
+/* Bij het verlaten van het tijdveld wordt een som direct uitgerekend: '2 u + 24 min' wordt '2 u 24 min'. */
+document.addEventListener('change',e=>{
+  const v=e.target;if(!v.matches||!v.matches('#dlg input[name=tijd]'))return;
+  const u=parseUren(v.value);if(u!==null&&v.value.trim())v.value=uurTxt(Math.round(u*60)/60);
+});
+'use strict';
+const SLEUTEL='ombouwplanner.v1';
+const STATUS=['Te doen','Bezig','Wacht','Klaar'];
+const PRIO=['Laag','Normaal','Hoog'];
+const DISC=['Mechanisch','Elektrisch','Carrosserie','Interieur','Software','Keuring/RDW','Overig'];
+const PSTATUS=['Voorbereiding','In uitvoering','Keuring','Opgeleverd','On hold'];
+const KCAT=['Onderdelen','Elektrisch materiaal','Arbeid','Uitbesteed werk','Keuring & leges','Gereedschap','Transport & invoer','Overig'];
+const KSTATUS=['Geraamd','Besteld','Betaald'];
+
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(n||0);
+const getal=n=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:4}).format(n||0);
+function parseNL(s){s=String(s??'').replace(/[€\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return Number.isFinite(n)?n:0}
+const parseKoers=s=>{const n=Number(String(s??'').trim().replace(',','.'));return n>0?n:0};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const vandaag=()=>iso(new Date());
+const dag=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const nl=s=>s?s.split('-').reverse().join('-'):'';
+
+/* ---------- opslag ---------- */
+let db={versie:1,projecten:[],laatsteBackup:null},vergrendeld=false;
+function meld(t){$('#melding').textContent=t;$('#melding').hidden=!t}
+function normaliseer(d){
+  if(!d||!Array.isArray(d.projecten))throw new Error('Geen geldig back-upbestand');
+  d.projecten.forEach(p=>{p.id=String(p.id||uid());for(const k of ['taken','kosten','wiki','bijlagen'])if(!Array.isArray(p[k]))p[k]=[];migreer(p)});
+  return d;
+}
+async function laad(){
+  try{
+    let d=await Opslag.laad();
+    if(!d){const oud=localStorage.getItem(SLEUTEL);if(oud){d=normaliseer(JSON.parse(oud));await Opslag.bewaar(d)}}
+    if(d)db=normaliseer(d);
+  }catch(e){vergrendeld=true;meld('Opgeslagen gegevens kunnen niet worden gelezen ('+e.message+'). Er wordt niets overschreven; zet een back-up terug.')}
+}
+const kanaal=window.BroadcastChannel?new BroadcastChannel('ombouwplanner'):null;
+if(kanaal)kanaal.onmessage=async()=>{if(bewerkt||$('#dlg').open)return;await laad();toon()};
+const opslagFout=e=>meld('LET OP: opslaan is mislukt. Maak nu een back-up. ('+(e&&e.message)+')');
+function bewaar(){
+  if(vergrendeld)return;
+  opruimen();
+  Opslag.bewaar(db).then(()=>kanaal&&kanaal.postMessage(1)).catch(opslagFout);
+}
+function download(naam,inhoud,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([inhoud],{type}));a.download=naam;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+/* ---------- formulier ---------- */
+function formulier(titel,velden,waarden,opslaan,verwijderen,bestanden){
+  const d=$('#dlg');
+  d.innerHTML=`<form method="dialog"><h2>${esc(titel)}</h2><div class="velden">${velden.map(v=>{
+    if(v.html!==undefined)return `<div class="breed">${v.html}</div>`;
+    const w=waarden[v.k]??v.std??'';let i;
+    if(v.opties)i=`<select name="${v.k}">${v.opties.map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(w)?'selected':''}>${esc(txt)}</option>`}).join('')}</select>`;
+    else if(v.type==='tekstvak')i=`<textarea name="${v.k}" rows="3">${esc(w)}</textarea>`;
+    else i=`<input name="${v.k}" type="${v.type||'text'}" value="${esc(w)}" ${v.verplicht?'required':''} ${v.decimaal?'inputmode="decimal"':''}>`;
+    return `<label class="${v.breed?'breed':''}">${esc(v.l)}${i}</label>`}).join('')}</div>
+    <div class="rij"><button class="primair" value="ok">Opslaan</button><button type="button" id="annuleer">Annuleren</button>
+    ${bestanden?'<button type="button" id="fbest">📎 Bestanden</button>':''}
+    ${verwijderen?'<button type="button" class="gevaar" id="weg" style="margin-left:auto">Verwijderen</button>':''}</div></form>`;
+  d.querySelector('#annuleer').onclick=()=>d.close();
+  if(bestanden)d.querySelector('#fbest').onclick=()=>{d.close();bestanden()};
+  if(verwijderen)d.querySelector('#weg').onclick=async()=>{if(await bevestig('Weet je zeker dat je dit definitief wilt verwijderen? Dit kan niet ongedaan worden gemaakt.')){d.close();verwijderen();bewaar();toon()}};
+  d.querySelector('form').onsubmit=e=>{
+    e.preventDefault();const w=Object.fromEntries(new FormData(e.target));
+    if(opslaan(w)===false)return;
+    d.close();bewaar();toon();
+  };
+  d.showModal();
+}
+
+/* ---------- berekeningen ---------- */
+function regel(k){
+  const koers=k.valuta&&k.valuta!=='EUR'?k.koers:1;
+  const bedrag=(k.aantal||0)*(k.prijs||0)*koers,f=1+(k.btw||0)/100;
+  const excl=Math.round((k.inclBtw?bedrag/f:bedrag)*100)/100;
+  const incl=Math.round((k.inclBtw?bedrag:bedrag*f)*100)/100;
+  return{excl,incl,btw:Math.round((incl-excl)*100)/100};
+}
+function totalen(p){
+  const t={excl:0,btw:0,incl:0,status:{}};
+  p.kosten.forEach(k=>{const r=regel(k);t.excl+=r.excl;t.btw+=r.btw;t.incl+=r.incl;t.status[k.status]=(t.status[k.status]||0)+(p.budgetIncl==='incl'?r.incl:r.excl)});
+  t.tegenBudget=p.budgetIncl==='incl'?t.incl:t.excl;return t;
+}
+const voortgang=p=>p.taken.length?Math.round(100*p.taken.filter(t=>t.status==='Klaar').length/p.taken.length):0;
+
+/* ---------- formulieren per onderdeel ---------- */
+function projectForm(p){
+  formulier(p?'Project bewerken':'Nieuw project',[
+    {k:'naam',l:'Projectnaam',verplicht:true,breed:true},{k:'voertuig',l:'Voertuig (merk, type, bouwjaar)',breed:true},
+    {k:'kenteken',l:'Kenteken'},{k:'vin',l:'VIN / chassisnummer'},{k:'klant',l:'Klant / eigenaar'},
+    {k:'status',l:'Status',opties:PSTATUS},{k:'start',l:'Startdatum',type:'date'},
+    {k:'budget',l:'Budget (€)',decimaal:true},{k:'budgetIncl',l:'Budget is',opties:[['excl','exclusief btw'],['incl','inclusief btw']]}
+  ],p?{...p,budget:getal(p.budget)}:{},w=>{
+    w.budget=parseNL(w.budget);
+    if(p)Object.assign(p,w);
+    else{const n={id:uid(),...w,taken:[],kosten:[],bijlagen:[],categorieen:[...STDCAT],wiki:startWiki()};db.projecten.push(n);location.hash='#/p/'+n.id+'/planning'}
+  },p&&(()=>{p.bijlagen.forEach(b=>Opslag.bestandWeg(b.id).catch(opslagFout));db.projecten=db.projecten.filter(x=>x!==p);location.hash='#/'}));
+}
+function kostForm(p,k){
+  formulier(k?'Kostenregel bewerken':'Nieuwe kostenregel',[
+    {k:'omschrijving',l:'Omschrijving',verplicht:true,breed:true},{k:'categorie',l:'Categorie',opties:KCAT},{k:'status',l:'Status',opties:KSTATUS},
+    {k:'leverancier',l:'Leverancier'},{k:'datum',l:'Datum',type:'date',std:vandaag()},
+    {k:'aantal',l:'Aantal (stuks, uren, m)',decimaal:true,std:'1'},{k:'prijs',l:'Prijs per eenheid',decimaal:true,verplicht:true},
+    {k:'btw',l:'Btw-tarief',opties:[['21','21%'],['9','9%'],['0','0% / geen']]},{k:'inclBtw',l:'Ingevoerde prijs is',opties:[['','exclusief btw'],['1','inclusief btw']]},
+    {k:'valuta',l:'Valuta',opties:['EUR','USD','GBP','CHF','SEK','PLN','CNY','JPY']},{k:'koers',l:'Koers: 1 vreemde eenheid = € …',decimaal:true}
+  ],k?{...k,aantal:getal(k.aantal),prijs:getal(k.prijs),koers:k.koers?String(k.koers).replace('.',','):'',inclBtw:k.inclBtw?'1':''}:{},w=>{
+    w.aantal=parseNL(w.aantal);w.prijs=parseNL(w.prijs);w.btw=Number(w.btw);w.inclBtw=!!w.inclBtw;w.koers=parseKoers(w.koers);
+    if(w.valuta!=='EUR'&&!w.koers){bericht('Vul de wisselkoers in om naar euro om te rekenen.');return false}
+    if(w.valuta==='EUR')w.koers=0;
+    if(k)Object.assign(k,w);else p.kosten.push({id:uid(),...w});
+  },k&&(()=>{p.kosten=p.kosten.filter(x=>x!==k)}));
+}
+
+/* ---------- wiki ---------- */
+function startWiki(){
+  const s=(titel,tekst)=>({id:uid(),titel,tekst,gewijzigd:vandaag()});
+  return[
+    s('Voertuiggegevens','# Voertuiggegevens\n\n| Gegeven | Waarde |\n| Motorcode / aandrijving | |\n| Ledige massa (kg) | |\n| Toegestane maximummassa (kg) | |\n| Wielbasis (mm) | |\n| Boordspanning (V) | |'),
+    s('Elektrisch schema','# Stroomkringen\n\n| Kring | Zekering (A) | Doorsnede (mm²) | Lengte (m) | Kleur | Aansluitpunt |\n| | | | | | |\n\n# Massapunten\n- \n\n# CAN-bus / modules\n- '),
+    s('RDW en verzekering','# RDW en verzekering\n\n- Ga per wijziging na of een RDW-keuring verplicht is (Regeling voertuigen, hoofdstuk 6)\n- Verzamel testrapporten, certificaten en foto\'s vóór de keuringsafspraak\n- Meld de wijzigingen bij de verzekeraar\n\nInformatie: https://www.rdw.nl/keuren')
+  ];
+}
+function opmaak(tekst){
+  const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  let uit='',blok='';
+  const sluit=()=>{if(blok)uit+=blok==='ul'?'</ul>':'</table></div>';blok=''};
+  for(const r of String(tekst||'').split('\n')){
+    if(/^\s*\|.*\|\s*$/.test(r)){
+      const kop=blok!=='tab';if(kop){sluit();uit+='<div class="scroll"><table>';blok='tab'}
+      const c=r.trim().slice(1,-1).split('|'),e=kop?'th':'td';
+      if(!c.every(x=>/^\s*:?-{3,}:?\s*$/.test(x)))uit+='<tr>'+c.map(x=>`<${e}>${inline(x.trim())}</${e}>`).join('')+'</tr>';
+    }else if(/^\s*-\s/.test(r)){
+      if(blok!=='ul'){sluit();uit+='<ul>';blok='ul'}uit+='<li>'+inline(r.replace(/^\s*-\s/,''))+'</li>';
+    }else{
+      sluit();const h=r.match(/^(#{1,3})\s+(.*)/);
+      if(h)uit+=`<h${h[1].length+1}>${inline(h[2])}</h${h[1].length+1}>`;else if(r.trim())uit+='<p>'+inline(r)+'</p>';
+    }
+  }
+  sluit();return uit;
+}
+const OMREKEN={
+  'inch → mm':[x=>x*25.4,'inch','mm'],'ft → m':[x=>x*0.3048,'ft','m'],'lb → kg':[x=>x*0.45359237,'lb','kg'],
+  'lb·ft → Nm':[x=>x*1.355818,'lb·ft','Nm'],'psi → bar':[x=>x*0.0689476,'psi','bar'],'hp → kW':[x=>x*0.7457,'hp','kW'],
+  'AWG → mm²':[x=>0.012668*Math.pow(92,(36-x)/19.5),'AWG','mm²']
+};
+function omgerekend(){
+  const x=parseKoers($('#omw').value),[f,van,naar]=OMREKEN[$('#oms').value];
+  if(!x)return '';
+  const uit=new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2}).format(f(x));
+  return `≈ ${uit} ${naar} (omgerekend van ${getal(x)} ${van})`;
+}
+
+/* ---------- weergaven ---------- */
+let bewerkt=null;
+function overzicht(){
+  return `<div class="rij tussen"><h1>Projecten</h1><button class="primair" data-act="nieuwproject">+ Nieuw project</button></div>
+  ${db.projecten.length?'<div class="grid">'+db.projecten.map(p=>{const t=totalen(p),aand=p.taken.filter(t=>t.aandacht&&t.status!=='Klaar').length,uren=p.taken.reduce((n,t)=>n+tijdVan(t),0);
+    return `<a class="kaart" href="#/p/${esc(p.id)}/planning"><h2>${esc(p.naam)}</h2><div class="zacht">${esc([p.voertuig,p.kenteken].filter(Boolean).join(' · '))||'&nbsp;'}</div>
+    <p><span class="tag">${esc(p.status)}</span> ${aand?`<span class="fout">${aand} met aandacht</span>`:''}</p>
+    <div class="balk"><i style="width:${voortgang(p)}%"></i></div><div class="zacht">${voortgang(p)}% van de taken klaar · ${uurTxt(uren)} besteed</div>
+    <div class="${p.budget&&t.tegenBudget>p.budget?'fout':'zacht'}">${eur(t.tegenBudget)}${p.budget?' van '+eur(p.budget):''} (${p.budgetIncl==='incl'?'incl.':'excl.'} btw)</div></a>`}).join('')+'</div>'
+  :'<div class="kaart">Nog geen projecten. Maak je eerste ombouwproject aan.</div>'}`;
+}
+let filter='';
+function taken(p){
+  if(filter&&!p.categorieen.includes(filter))filter='';
+  const zicht=p.taken.filter(t=>!filter||t.cat===filter);
+  const kaart=t=>`<div class="kaart" draggable="true" data-act="taak" data-id="${esc(t.id)}">${t.aandacht?'<b>! </b>':''}${esc(t.titel)}<div class="zacht">${esc(t.cat)}${t.prio==='Hoog'?' · <span class="fout">hoog</span>':''} · ${uurTxt(tijdVan(t))}</div></div>`;
+  return `<div class="rij tussen"><h2>Taken</h2><div class="rij"><select id="filter" aria-label="Categorie"><option value="">Alle categorieën</option>${p.categorieen.map(d=>`<option ${d===filter?'selected':''}>${esc(d)}</option>`).join('')}</select><button class="primair" data-act="nieuwetaak">+ Taak</button></div></div>
+  <div class="scroll"><div class="bord">${STATUS.map(s=>{const l=zicht.filter(t=>t.status===s).sort((a,b)=>PRIO.indexOf(b.prio)-PRIO.indexOf(a.prio)||p.categorieen.indexOf(a.cat)-p.categorieen.indexOf(b.cat)||a.stap-b.stap);
+  return `<div class="kolom" data-status="${s}"><b>${s}</b> <span class="zacht">${l.length}</span>${l.map(kaart).join('')}</div>`}).join('')}</div></div>
+  <p class="zacht">Sleep een kaart naar een andere kolom, of klik om te bewerken.</p>`;
+}
+function financieel(p){
+  const t=totalen(p),rest=p.budget-t.tegenBudget,basis=p.budgetIncl==='incl'?'incl. btw':'excl. btw';
+  const vak=(l,w,kl='')=>`<div class="kaart"><div class="zacht">${l}</div><h2 class="${kl}">${w}</h2></div>`;
+  return `<div class="rij tussen"><h2>Financieel</h2><div class="rij"><button data-act="csv">Exporteer CSV</button><button class="primair" data-act="nieuwekost">+ Kostenregel</button></div></div>
+  <div class="grid">${vak('Budget ('+basis+')',p.budget?eur(p.budget):'niet ingesteld')}${vak('Totaal kosten ('+basis+')',eur(t.tegenBudget))}${vak('Resterend',p.budget?eur(rest):'—',p.budget?(rest<0?'fout':'ok'):'')}${vak('Btw in totaal',eur(t.btw))}</div>
+  <p class="zacht">${KSTATUS.map(s=>s+': '+eur(t.status[s])).join(' · ')}</p>
+  <div class="scroll"><table><tr><th>Datum</th><th>Omschrijving</th><th>Categorie</th><th>Status</th><th class="n">Aantal × prijs</th><th class="n">Excl. btw</th><th class="n">Btw</th><th class="n">Incl. btw</th><th></th></tr>
+  ${p.kosten.map(k=>{const r=regel(k),vv=k.valuta&&k.valuta!=='EUR';
+    return `<tr><td>${nl(k.datum)}</td><td>${esc(k.omschrijving)}<div class="zacht">${esc(k.leverancier)}</div></td><td>${esc(k.categorie)}</td><td>${esc(k.status)}</td>
+    <td class="n">${getal(k.aantal)} × ${getal(k.prijs)} ${esc(k.valuta)}${vv?`<div class="tag">⇄ omgerekend, koers ${getal(k.koers)}</div>`:''}</td>
+    <td class="n">${vv?'≈ ':''}${eur(r.excl)}</td><td class="n">${eur(r.btw)}<div class="zacht">${k.btw}%</div></td><td class="n">${vv?'≈ ':''}${eur(r.incl)}</td><td><button class="klein" data-act="kost" data-id="${esc(k.id)}">Bewerk</button> <button class="klein" data-act="bijlagen" data-bij="kost" data-id="${esc(k.id)}">📎 ${aantalBij(p,'kost',k.id)||''}</button></td></tr>`}).join('')}
+  <tr><th colspan="5">Totaal</th><th class="n">${eur(t.excl)}</th><th class="n">${eur(t.btw)}</th><th class="n">${eur(t.incl)}</th><th></th></tr></table></div>`;
+}
+function csv(p){
+  const veld=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(,\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const c=n=>n.toFixed(2).replace('.',',');
+  const rijen=[['Datum','Omschrijving','Leverancier','Categorie','Status','Aantal','Prijs','Valuta','Koers','Omgerekend','Btw %','Excl btw EUR','Btw EUR','Incl btw EUR']];
+  p.kosten.forEach(k=>{const r=regel(k),vv=k.valuta!=='EUR';rijen.push([nl(k.datum),k.omschrijving,k.leverancier,k.categorie,k.status,String(k.aantal).replace('.',','),String(k.prijs).replace('.',','),k.valuta,vv?String(k.koers).replace('.',','):'',vv?'JA':'',k.btw,c(r.excl),c(r.btw),c(r.incl)])});
+  download('kosten '+p.naam.replace(/[^\p{L}\p{N} _-]/gu,'')+'.csv','\ufeff'+rijen.map(r=>r.map(veld).join(';')).join('\r\n'),'text/csv');
+}
+function wiki(p,pid){
+  const pg=p.wiki.find(w=>w.id===pid)||p.wiki[0];
+  const lijst=`<nav>${p.wiki.map(w=>`<a href="#/p/${esc(p.id)}/wiki/${esc(w.id)}" class="${w===pg?'actief':''}">${esc(w.titel)}</a>`).join('')}</nav>`;
+  let inhoud='<div class="kaart">Nog geen pagina\'s.</div>';
+  if(pg&&bewerkt===pg.id)inhoud=`<div class="kaart"><input id="wtitel" value="${esc(pg.titel)}" style="width:100%"><p><textarea id="wtekst" class="groot">${esc(pg.tekst)}</textarea></p>
+    <div class="rij"><span class="zacht">Omrekenen:</span><input id="omw" inputmode="decimal" placeholder="waarde" style="width:90px"><select id="oms">${Object.keys(OMREKEN).map(k=>`<option>${k}</option>`).join('')}</select><button data-act="invoegen" type="button">Invoegen (gemarkeerd)</button></div>
+    <p class="zacht"># kop · - opsomming · **vet** · | tabel | rij |</p><div class="rij"><button class="primair" data-act="wikiopslaan" data-id="${esc(pg.id)}">Opslaan</button><button data-act="wikiannuleer">Annuleren</button></div></div>`;
+  else if(pg)inhoud=`<div class="kaart"><div class="rij"><button data-act="wikibewerk" data-id="${esc(pg.id)}">Bewerken</button><button class="gevaar" data-act="wikiweg" data-id="${esc(pg.id)}">Verwijderen</button><button data-act="bijlagen" data-bij="wiki" data-id="${esc(pg.id)}">📎 Bestanden ${aantalBij(p,'wiki',pg.id)||''}</button><span class="zacht">Laatst gewijzigd ${nl(pg.gewijzigd)}</span></div>${opmaak(pg.tekst)}</div>`;
+  return `<div class="rij tussen"><h2>Projectwiki</h2><button class="primair" data-act="nieuwepagina">+ Pagina</button></div><div class="wiki">${lijst}${inhoud}</div>`;
+}
+
+/* ---------- router ---------- */
+const route=()=>{const[,p,id,tab,sub]=location.hash.split('/');return p==='p'?{p:db.projecten.find(x=>x.id===id),tab:tab||'planning',sub}:{}};
+function toon(){
+  const r=route();
+  $('#backupinfo').textContent=db.laatsteBackup?'Laatste back-up: '+nl(db.laatsteBackup):db.projecten.length?'Nog geen back-up gemaakt':'';
+  if(!r.p){$('#app').innerHTML=overzicht();return}
+  const p=r.p,views={planning,financieel,wiki,taken,bestanden};
+  const tab=views[r.tab]?r.tab:'planning';
+  $('#app').innerHTML=`<a href="#/">← Alle projecten</a><div class="rij tussen"><div><h1>${esc(p.naam)}</h1>
+  <div class="zacht">${esc([p.voertuig,p.kenteken,p.vin,p.klant].filter(Boolean).join(' · '))} <span class="tag">${esc(p.status)}</span></div></div><button data-act="project">Projectgegevens</button></div>
+  <nav class="tabs">${[['planning','Planning'],['financieel','Financieel'],['wiki','Projectwiki'],['taken','Taken'],['bestanden','Bestanden']].map(([k,l])=>`<a class="knop ${k===tab?'actief':''}" href="#/p/${esc(p.id)}/${k}">${l}</a>`).join('')}</nav>${views[tab](p,r.sub)}`;
+}
+let vorigeHash=location.hash;
+window.addEventListener('hashchange',()=>{
+  if(bewerkt&&$('#wtekst')){const doel=location.hash;history.replaceState(null,'',vorigeHash);bevestig('Niet-opgeslagen wijzigingen in de wiki verwerpen?','Verwerpen').then(ja=>{if(ja){bewerkt=null;location.hash=doel}});return}
+  bewerkt=null;vorigeHash=location.hash;toon();
+});
+window.addEventListener('beforeunload',e=>{if(bewerkt&&$('#wtekst'))e.preventDefault()});
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act,id=el.dataset.id,p=route().p;
+  if(a==='export')maakBackup();
+  else if(a==='import')$('#importbestand').click();
+  else if(a==='nieuwproject')projectForm();
+  else if(a==='project')projectForm(p);
+  else if(a==='nieuwetaak')taakForm(p);
+  else if(planActie(a,el,p)){}
+  else if(a==='taak')taakForm(p,p.taken.find(t=>t.id===id));
+  else if(a==='nieuwekost')kostForm(p);
+  else if(a==='kost')kostForm(p,p.kosten.find(k=>k.id===id));
+  else if(a==='csv')csv(p);
+  else if(a==='bijlagen')bijlagenDialoog(p,el.dataset.bij,id,naamVan(p,el.dataset.bij,id));
+  else if(a==='bopen')openBijlage(p,id);
+  else if(a==='bweg')verwijderBijlage(p,id);
+  else if(a==='sluit')$('#dlg').close();
+  else if(a==='nieuwepagina'){if(bewerkt)return bericht('Sla de huidige pagina eerst op.');const w={id:uid(),titel:'Nieuwe pagina',tekst:'',gewijzigd:vandaag()};p.wiki.push(w);bewaar();bewerkt=w.id;vorigeHash='#/p/'+p.id+'/wiki/'+w.id;history.replaceState(null,'',vorigeHash);toon()}
+  else if(a==='wikibewerk'){bewerkt=id;toon()}
+  else if(a==='wikiannuleer'){bewerkt=null;toon()}
+  else if(a==='wikiopslaan'){Object.assign(p.wiki.find(w=>w.id===id),{titel:$('#wtitel').value.trim()||'Zonder titel',tekst:$('#wtekst').value,gewijzigd:vandaag()});bewerkt=null;bewaar();toon()}
+  else if(a==='wikiweg'){bevestig('Deze wikipagina definitief verwijderen?').then(ja=>{if(ja){p.wiki=p.wiki.filter(w=>w.id!==id);bewaar();toon()}})}
+  else if(a==='invoegen'){const t=omgerekend();const v=$('#wtekst');if(t){if(!v.selectionEnd)v.setRangeText((v.value?'\n':'')+t,v.value.length,v.value.length,'end');else v.setRangeText(t,v.selectionStart,v.selectionEnd,'end')}}
+});
+document.addEventListener('change',e=>{if(e.target.id==='filter'){filter=e.target.value;toon()}});
+let sleep=null;
+document.addEventListener('dragstart',e=>{sleep=e.target.dataset?.id;if(sleep)e.dataTransfer.setData('text/plain',sleep)});
+document.addEventListener('dragover',e=>{if(e.target.closest?.('.kolom'))e.preventDefault()});
+document.addEventListener('drop',e=>{const k=e.target.closest?.('.kolom'),p=route().p;if(!k||!p)return;e.preventDefault();const t=p.taken.find(x=>x.id===sleep);if(t){t.status=k.dataset.status;if(t.status==='Klaar')stopTimer(t);bewaar();toon()}sleep=null});
+$('#importbestand').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const ruw=JSON.parse(await f.text()),inhoud=ruw.bestanden||{};delete ruw.bestanden;
+    const d=normaliseer(ruw),blobs=[];
+    for(const p of d.projecten)for(const b of p.bijlagen){
+      const u=inhoud[b.id];if(typeof u!=='string'||!u.startsWith('data:'))throw new Error('Bestand ontbreekt in de back-up: '+b.naam);
+      blobs.push([b.id,await(await fetch(u)).blob()]);
+    }
+    if(!await bevestig(`Alle huidige gegevens vervangen door deze back-up (${d.projecten.length} project(en), ${blobs.length} bestand(en))?`,'Vervangen'))return;
+    const oud=db.projecten.flatMap(p=>p.bijlagen.map(b=>b.id)),nieuw=new Set(blobs.map(b=>b[0]));
+    for(const[id,blob]of blobs)await Opslag.bestandZet(id,blob);
+    await Opslag.bewaar(d);
+    for(const id of oud)if(!nieuw.has(id))await Opslag.bestandWeg(id);
+    db=d;vergrendeld=false;meld('');bewerkt=null;location.hash='#/';toon();
+  }catch(err){bericht('Terugzetten mislukt: '+err.message)}
+});
+laad().then(toon);
+</script>
+</body>
+</html>
